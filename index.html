@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bướm và hoa — 3D Interactive Bouquet</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="scene" aria-label="Bó hoa 3D và đàn bướm tương tác"></canvas>
+
+  <header class="hud-top" id="hudTop">
+    <div class="hud-title">
+      <span class="dot-live"></span>
+      <span>Bướm và hoa</span>
+    </div>
+    <div class="hud-subtitle" id="hudSubtitle">Đang tải...</div>
+    <div class="hud-hint">
+      Kéo xoay · Cuộn phóng to · Shift+kéo dịch chuyển · Nhấp đúp tạo gió hoa · Phím H ẩn giao diện
+    </div>
+  </header>
+
+  <div class="fps-corner hidden" id="fpsCorner" aria-live="off">-- FPS</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <aside class="settings-panel" id="settingsPanel" aria-label="Tùy chỉnh hiển thị">
+    <div class="panel-header">
+      <span>Tùy chỉnh hiển thị</span>
+      <button type="button" class="icon-close" id="btnClosePanel" title="Đóng bảng">×</button>
+    </div>
+
+    <div class="control-group">
+      <label class="group-label">Bảng màu</label>
+      <div class="chip-grid" id="paletteChips"></div>
+    </div>
+
+    <div class="control-group">
+      <label class="group-label">Chế độ render</label>
+      <div class="chip-grid" id="modeChips"></div>
+    </div>
+
+    <div class="control-group">
+      <label class="group-label">Ánh sáng</label>
+      <div class="chip-grid" id="lightChips"></div>
+    </div>
+
+    <div class="control-group">
+      <label class="group-label">Độ nét</label>
+      <div class="chip-grid" id="qualityChips"></div>
+    </div>
+
+    <div class="control-group">
+      <label class="group-label">Đàn bướm</label>
+      <div class="chip-grid" id="butterflyChips"></div>
+    </div>
+
+    <div class="control-group">
+      <div class="slider-row">
+        <label for="rngBloom">Ánh hào quang (Bloom)</label>
+        <span class="slider-val" id="valBloom">72%</span>
+      </div>
+      <input type="range" id="rngBloom" min="0" max="1" step="0.01" value="0.72" />
+    </div>
+
+    <div class="control-group">
+      <div class="slider-row">
+        <label for="rngWind">Cường độ gió</label>
+        <span class="slider-val" id="valWind">65%</span>
+      </div>
+      <input type="range" id="rngWind" min="0" max="1.5" step="0.05" value="0.65" />
+    </div>
+
+    <div class="control-group">
+      <div class="slider-row">
+        <label for="rngSpeed">Tốc độ</label>
+        <span class="slider-val" id="valSpeed">1.0×</span>
+      </div>
+      <input type="range" id="rngSpeed" min="0.2" max="2.5" step="0.1" value="1.0" />
+    </div>
+
+    <div class="control-group">
+      <label class="group-label">Hiệu ứng bổ sung</label>
+      <div class="toggle-list">
+        <label class="toggle-item"><input type="checkbox" id="tglPetals" checked /><span>Cánh hoa bay</span></label>
+        <label class="toggle-item"><input type="checkbox" id="tglBokeh" checked /><span>Hiệu ứng Bokeh</span></label>
+        <label class="toggle-item"><input type="checkbox" id="tglDew" checked /><span>Giọt sương</span></label>
+        <label class="toggle-item"><input type="checkbox" id="tglReflection" checked /><span>Phản chiếu</span></label>
+        <label class="toggle-item"><input type="checkbox" id="tglFps" /><span>Hiện FPS</span></label>
+      </div>
+    </div>
+
+    <div class="species-info" id="speciesInfo"></div>
+
+    <div class="panel-actions">
+      <button type="button" class="btn-secondary" id="btnResetView">Đặt lại góc nhìn</button>
+      <button type="button" class="btn-primary" id="btnSaveImg">Lưu ảnh PNG</button>
+    </div>
+
+    <div class="shortcuts-note">
+      Phím tắt: <kbd>Space</kbd> Dừng · <kbd>R</kbd> Nở lại · <kbd>M</kbd> Chế độ · <kbd>C</kbd> Màu · <kbd>L</kbd> Ánh sáng · <kbd>G</kbd> Gió hoa · <kbd>B</kbd> Bướm · <kbd>H</kbd> Ẩn UI · <kbd>S</kbd> Lưu ảnh · <kbd>F</kbd> Toàn màn hình · <kbd>0</kbd> Đặt lại · <kbd>←↑↓→</kbd> Xoay
+    </div>
+  </aside>
+
+  <nav class="dock" id="hudDock" aria-label="Điều khiển chính">
+    <button type="button" class="btn" id="btnReplay" title="Phát lại hiệu ứng nở hoa (R)">Nở lại</button>
+    <button type="button" class="btn" id="btnPause" title="Tạm dừng / Tiếp tục (Space)">Tạm dừng</button>
+    <button type="button" class="btn" id="btnMode" title="Đổi chế độ render (M)">ASCII Mịn</button>
+    <button type="button" class="btn active" id="btnButterfly" title="Ẩn / Hiện đàn bướm (B)">Bướm</button>
+    <button type="button" class="btn" id="btnGust" title="Thổi cơn gió hoa (G)">Gió hoa</button>
+    <button type="button" class="btn active" id="btnAuto" title="Bật / Tắt tự xoay điện ảnh">Tự xoay</button>
+    <button type="button" class="btn" id="btnSettings" title="Mở bảng tùy chỉnh">Tùy chỉnh</button>
+    <button type="button" class="btn btn-icon" id="btnFullscreen" title="Toàn màn hình (F)" aria-label="Toàn màn hình">⛶</button>
+  </nav>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/math.js"></script>
+  <script defer src="js/geometry.js"></script>
+  <script defer src="js/butterfly.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
